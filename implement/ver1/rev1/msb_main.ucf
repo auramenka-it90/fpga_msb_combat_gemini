@@ -23,7 +23,6 @@ NET "spi_stm32_miso"       LOC = "P65"  | IOSTANDARD = LVCMOS33; # MISO (Flash D
 
 # --- SPI Shared Clock Input (Jumper) ---
 NET "spi_stm32_sck"        LOC = "P70"  | IOSTANDARD = LVCMOS33; # SCK (misc1)				(only P70 !!!!!)
-NET "spi_stm32_sck"        CLOCK_DEDICATED_ROUTE = FALSE;
 
 # --- Global Hardware Interrupt to STM32 (Active Low) ---
 NET "fpga_2_stm32_interrupt_N" LOC = "P51" | IOSTANDARD = LVCMOS33; # Goes to EXTI10 (PB10) on STM32, polled in SW

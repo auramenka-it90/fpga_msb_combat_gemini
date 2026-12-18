@@ -1,5 +1,5 @@
 set -tmpdir .
-set -xsthdpdir "d:\Work_20xx\IT90_COMBAT\Work\PERIPH\MSB\FPGA\C\periph\msb_combat\synthesis\xst"
+set -xsthdpdir "d:\Work_20xx\IT90_COMBAT\Work\PERIPH\MSB\FPGA\C\periph\msb_combat_gemini\synthesis\xst"
 run
 -ifn msb_main.prj
 -ifmt mixed
