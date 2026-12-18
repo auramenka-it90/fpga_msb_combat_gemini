@@ -61,3 +61,9 @@ dataset/
 # Временные файлы и бэкапы
 *.bak
 *~
+# Active-HDL generated lib folders (any project name)
+msb_combat_gemini/
+
+# ModelSim CLI sim state
+work/
+vsimsa.cfg

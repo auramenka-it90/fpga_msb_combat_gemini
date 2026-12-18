@@ -168,10 +168,27 @@ module msb_main (
         end
     endgenerate
 
+    // Registered read slice (ported from pspm_main.v): device outputs gate on
+    // cpu_rd and drop one cycle after the read strobe; the bridge snapshots
+    // the read bus one cycle later, so latch device data into registers here.
+    reg [`_D_DATA_WIDTH_-1:0] data_rd_dev_r [1:`_D_S_NUM_OF_DEV_];
+    integer r_dev;
+    always @(posedge clk) begin
+        if (rst) begin
+            for (r_dev = 1; r_dev <= `_D_S_NUM_OF_DEV_; r_dev = r_dev + 1) begin
+                data_rd_dev_r[r_dev] <= {`_D_DATA_WIDTH_{1'b0}};
+            end
+        end else begin
+            for (r_dev = 1; r_dev <= `_D_S_NUM_OF_DEV_; r_dev = r_dev + 1) begin
+                data_rd_dev_r[r_dev] <= data_rd_dev_s[r_dev];
+            end
+        end
+    end
+
     // Multi-Device SPI Read multiplexer (Decodes Device 1, Device 2 and Device 3)
-    assign spi_data_from_fpga = (addr_dev_s == `_D_S_DEBUG_ID_)    ? data_rd_dev_s[`_D_S_DEBUG_ID_]    :
-                                (addr_dev_s == `_D_S_FCS_ID_)      ? data_rd_dev_s[`_D_S_FCS_ID_]      :
-                                (addr_dev_s == `_D_S_INT_CTRL_ID_) ? data_rd_dev_s[`_D_S_INT_CTRL_ID_] : 
+    assign spi_data_from_fpga = (addr_dev_s == `_D_S_DEBUG_ID_)    ? data_rd_dev_r[`_D_S_DEBUG_ID_]    :
+                                (addr_dev_s == `_D_S_FCS_ID_)      ? data_rd_dev_r[`_D_S_FCS_ID_]      :
+                                (addr_dev_s == `_D_S_INT_CTRL_ID_) ? data_rd_dev_r[`_D_S_INT_CTRL_ID_] : 
                                 {`_D_DATA_WIDTH_{1'b0}};
 
     // =========================================================================
@@ -328,9 +345,11 @@ module msb_main (
     wire [31:0] tp_signals;
 
     reg clk_monitor_div2;
-    always @(posedge clk or posedge rst) begin
-        if (rst) clk_monitor_div2 <= 1'b0;
-        else     clk_monitor_div2 <= ~clk_monitor_div2;
+    always @(posedge clk) begin
+        if (rst)
+            clk_monitor_div2 <= 1'b0;
+        else
+            clk_monitor_div2 <= ~clk_monitor_div2;
     end
 
     // --- Clock / reset health (1..4) ---

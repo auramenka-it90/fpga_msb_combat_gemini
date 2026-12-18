@@ -37,6 +37,10 @@ module system_clk_rst (
     wire clk_0_raw;
     wire clk_fb;
     wire locked;
+    wire [7:0] dcm_status;
+
+    // DCM health: LOCKED=1 and neither CLKIN_STOPPED (bit1) nor CLKFX_STOPPED (bit2)
+    wire dcm_healthy = locked & ~dcm_status[2] & ~dcm_status[1];
 
     // Dedicated Global Input Clock Buffer
     IBUFG clk_in_buf (
@@ -45,15 +49,35 @@ module system_clk_rst (
     );
 
     // =========================================================================
-    // POWER-ON RESET (POR) SEQUENCER FOR DCM
-    // Generates a clean 16-cycle reset pulse on raw 60 MHz clock to ensure 
-    // robust DCM locking during power-rail ramps (Spartan-6 Errata mitigation).
+    // POWER-ON RESET (POR) & AUTO-RELOCK WATCHDOG FOR DCM_SP (60 MHz domain)
+    // - Generates a 15-cycle reset pulse (250 ns, spec >= 3 CLKIN cycles) at
+    //   startup to ensure robust DCM locking (Spartan-6 Errata mitigation).
+    // - If DCM loses lock or fails to lock within 2^17 cycles (~2.18 ms >>
+    //   max T_LOCK ~100 us), automatically re-arms a fresh 15-cycle RST pulse.
     // =========================================================================
-    reg [3:0] dcm_por_cnt = 4'hF; // Initialized via FPGA Bitstream INIT attribute
+    // Scalar stages: ASYNC_REG on a multi-bit bus makes XST report
+    // WARNING:Xst:638 KEEP conflicts (bus-merge vs keep), scalars are clean.
+    (* ASYNC_REG = "TRUE" *) reg dcm_ok_s0 = 1'b0;
+    (* ASYNC_REG = "TRUE" *) reg dcm_ok_s1 = 1'b0;
+    reg [3:0]  dcm_por_cnt    = 4'hF; // Initialized via FPGA Bitstream INIT
+    reg [16:0] dcm_relock_cnt = 17'd0;
 
     always @(posedge clk_60_ibufg) begin
+        dcm_ok_s0 <= dcm_healthy;
+        dcm_ok_s1 <= dcm_ok_s0;
+
         if (dcm_por_cnt != 4'd0) begin
-            dcm_por_cnt <= dcm_por_cnt - 1'b1;
+            dcm_por_cnt    <= dcm_por_cnt - 4'd1;
+            dcm_relock_cnt <= 17'd0;
+        end else if (dcm_ok_s1) begin
+            dcm_relock_cnt <= 17'd0;
+        end else begin
+            if (&dcm_relock_cnt) begin
+                dcm_por_cnt    <= 4'hF;
+                dcm_relock_cnt <= 17'd0;
+            end else begin
+                dcm_relock_cnt <= dcm_relock_cnt + 17'd1;
+            end
         end
     end
 
@@ -90,7 +114,7 @@ module system_clk_rst (
         .CLK2X180          (),
         .CLKDV             (),
         .CLKFX180          (),
-        .STATUS            (),
+        .STATUS            (dcm_status),
         .PSDONE            ()
     );
 
@@ -110,8 +134,8 @@ module system_clk_rst (
     // MASTER RESET BRIDGE (AASD - Asynchronous Assert, Synchronous Deassert)
     // Guarantees zero metastability on reset release across the 100 MHz domain.
     // =========================================================================
-    reg [7:0] sync_reg;
-    wire rst_async = ~locked;
+    reg [7:0] sync_reg = 8'hFF;
+    wire rst_async = ~dcm_healthy;
 
     always @(posedge clk_100 or posedge rst_async) begin
         if (rst_async) begin
