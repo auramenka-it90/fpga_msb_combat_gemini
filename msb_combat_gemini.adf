@@ -5,10 +5,10 @@ version=3
 Current Config=compile
 
 [Configurations]
-compile=msb_combat
+compile=msb_combat_gemini
 
 [Library]
-msb_combat=.\msb_combat\msb_combat.lib
+msb_combat_gemini=.\msb_combat_gemini\msb_combat_gemini.lib
 
 [Settings]
 AccessRead=0
@@ -37,12 +37,12 @@ RUN_MODE_SYNTH=0
 WireDelay=2
 fileopenfolder=D:\Work_20xx\IT90_COMBAT\Work\PERIPH\MSB\FPGA\C\periph\msb_combat_gemini\src\Coregen
 SYNTH_STATUS=warnings
-FUNC_LIB=msb_combat
+FUNC_LIB=msb_combat_gemini
 PHYSSYNTH_STATUS=none
 IMPL_STATUS=warnings
-POST_LIB=msb_combat_post_synthesis
+POST_LIB=msb_combat_gemini_post_synthesis
 LAST_IMPL_STATUS=warnings
-TIM_LIB=msb_combat_timing
+TIM_LIB=msb_combat_gemini_timing
 RUN_MODE_IMPL=0
 
 [LocalVerilogSets]
@@ -65,7 +65,7 @@ AdditionalOptions=
 CompileWithDebug=0
 
 [$LibMap$]
-msb_combat=.
+msb_combat_gemini=.
 Active_lib=SPARTAN6
 xilinxun=SPARTAN6
 UnlinkedDesignLibrary=SPARTAN6
